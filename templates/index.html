@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handover AI | Project Workspace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="dashboard">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">H</div>
+            <div>
+                <h2>Handover AI</h2>
+                <span>PROJECT WORKSPACE</span>
+            </div>
+        </div>
+
+        <div class="menu-title">WORKSPACE</div>
+        <div class="menu active">▦ &nbsp; Dashboard</div>
+        <div class="menu">✧ &nbsp; AI Generator</div>
+        <div class="menu">▤ &nbsp; Reports</div>
+
+        <div class="sidebar-bottom">
+            <div class="ai-status">
+                <span class="status-dot"></span>
+                <div>
+                    <strong>AI Engine</strong>
+                    <small>Local AI with Ollama</small>
+                </div>
+            </div>
+            <p>Powered by Llama 3.2</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Workspace / Dashboard</span>
+                <h1>Project Handover</h1>
+            </div>
+            <div class="profile">
+                <div class="profile-icon">AI</div>
+                <span>AI Assistant</span>
+            </div>
+        </header>
+
+        <section class="welcome">
+            <div>
+                <span class="tag">✦ INTELLIGENT DOCUMENTATION</span>
+                <h2>Turn project updates into<br>professional handover reports.</h2>
+                <p>Organize project information and let AI create a structured handover document.</p>
+            </div>
+            <div class="welcome-icon">✧</div>
+        </section>
+
+        <section class="stats">
+            <div class="stat-card">
+                <span>✧</span>
+                <p>AI ENGINE</p>
+                <h3>Active</h3>
+                <small>Ollama local model</small>
+            </div>
+
+            <div class="stat-card">
+                <span>▤</span>
+                <p>DOCUMENT TYPE</p>
+                <h3>Handover</h3>
+                <small>Structured report</small>
+            </div>
+
+            <div class="stat-card">
+                <span>◈</span>
+                <p>GENERATION MODE</p>
+                <h3>Generative AI</h3>
+                <small>Llama 3.2:1b</small>
+            </div>
+        </section>
+
+        <section class="workspace">
+
+            <div class="form-panel">
+                <div class="section-heading">
+                    <div>
+                        <span class="tag">PROJECT DETAILS</span>
+                        <h2>Enter Project Information</h2>
+                        <p>Provide the details needed to prepare your report.</p>
+                    </div>
+                    <div class="step">01</div>
+                </div>
+
+                <form id="handoverForm">
+
+                    <label>Project Name <span>*</span></label>
+                    <input type="text" id="project_name"
+                        placeholder="e.g. Smart Campus Management System" required>
+
+                    <label>Project Description <span>*</span></label>
+                    <textarea id="description"
+                        placeholder="Describe the purpose and functionality of your project..." required></textarea>
+
+                    <div class="two-columns">
+                        <div>
+                            <label>Completed Tasks</label>
+                            <textarea id="completed"
+                                placeholder="List completed tasks..."></textarea>
+                        </div>
+
+                        <div>
+                            <label>Pending Tasks</label>
+                            <textarea id="pending"
+                                placeholder="List pending tasks..."></textarea>
+                        </div>
+                    </div>
+
+                    <label>Current Issues</label>
+                    <textarea id="issues"
+                        placeholder="Mention current challenges or issues..."></textarea>
+
+                    <button type="submit" id="generateBtn">
+                        ✧ &nbsp; Generate AI Report
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="preview-panel">
+                <div class="preview-heading">
+                    <div>
+                        <span class="tag">AI OUTPUT</span>
+                        <h2>Report Preview</h2>
+                    </div>
+                    <span class="live">● READY</span>
+                </div>
+
+                <div id="emptyState" class="empty-state">
+                    <div class="empty-icon">✧</div>
+                    <h3>Your report will appear here</h3>
+                    <p>Enter your project information and click Generate AI Report to create your handover document.</p>
+                </div>
+
+                <div id="loading"></div>
+
+                <div id="result" style="display:none;">
+                    <div id="report" class="report-content"></div>
+
+                    <button type="button" class="download-btn" onclick="downloadReport()">
+                        ↓ &nbsp; Download Report
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <footer>
+            Handover AI &nbsp; • &nbsp; Intelligent Project Documentation
+        </footer>
+
+    </main>
+</div>
+
+<script>
+let generatedReport = "";
+
+function formatReport(text) {
+    const container = document.createElement("div");
+
+    text.split(/\r?\n/).forEach(line => {
+        const trimmed = line.trim();
+
+        if (!trimmed) return;
+
+        const heading = trimmed
+            .replace(/\*\*/g, "")
+            .replace(/^#+\s*/, "");
+
+        if (/^(PROJECT OVERVIEW|COMPLETED TASKS|PENDING TASKS|CURRENT ISSUES|RECOMMENDED NEXT STEPS)$/i.test(heading)) {
+            const h3 = document.createElement("h3");
+            h3.textContent = heading;
+            container.appendChild(h3);
+        } else if (/^[-*•]\s*/.test(trimmed)) {
+            const p = document.createElement("p");
+            p.className = "report-item";
+            p.textContent = "• " + trimmed.replace(/^[-*•]\s*/, "");
+            container.appendChild(p);
+        } else {
+            const p = document.createElement("p");
+            p.textContent = trimmed.replace(/\*\*/g, "");
+            container.appendChild(p);
+        }
+    });
+
+    return container;
+}
+
+document.getElementById("handoverForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const btn = document.getElementById("generateBtn");
+    const loading = document.getElementById("loading");
+    const result = document.getElementById("result");
+    const emptyState = document.getElementById("emptyState");
+
+    btn.disabled = true;
+    btn.innerText = "Generating...";
+    loading.innerText = "✧ AI is preparing your report. Please wait...";
+    result.style.display = "none";
+    emptyState.style.display = "none";
+
+    const data = {
+        project_name: document.getElementById("project_name").value,
+        description: document.getElementById("description").value,
+        completed: document.getElementById("completed").value,
+        pending: document.getElementById("pending").value,
+        issues: document.getElementById("issues").value
+    };
+
+    try {
+        const response = await fetch("/generate", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const output = await response.json();
+
+        if (!response.ok) {
+            throw new Error(output.error || "Unable to generate report");
+        }
+
+        generatedReport = output.report || "";
+
+        const reportElement = document.getElementById("report");
+        reportElement.replaceChildren(formatReport(generatedReport));
+
+        result.style.display = "block";
+        loading.innerText = "";
+
+    } catch (error) {
+        loading.innerText = "Error: " + error.message;
+        emptyState.style.display = "block";
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = "✧ &nbsp; Generate AI Report";
+    }
+});
+
+function downloadReport() {
+    const blob = new Blob([generatedReport], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "Project_Handover_Report.txt";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
